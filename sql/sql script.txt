@@ -1,0 +1,46 @@
+--Finding Mining Sites Within 500 Meters of Rivers--
+SELECT
+    m.id AS mine_id,
+    m.mine_name,
+    r.river_name,
+    ST_Distance(
+        ST_Transform(m.geom, 3857),
+        ST_Transform(r.geom, 3857)
+    ) AS distance_m
+FROM mines m
+JOIN rivers r
+ON ST_Distance(
+        ST_Transform(m.geom, 3857),
+        ST_Transform(r.geom, 3857)
+    ) < 500;
+
+
+
+--Counting Mines in Each District--
+SELECT
+    d.district_name,
+    COUNT(m.id) AS mine_count
+FROM districts d
+LEFT JOIN mines m
+ON ST_Within(m.geom, d.geom)
+GROUP BY d.district_name;
+
+
+--Ranking Districts by Mine Count--
+SELECT
+    district_name,
+    mine_count,
+    RANK() OVER (ORDER BY mine_count DESC) AS hotspot_rank
+FROM (
+    SELECT
+        d.district_name,
+        COUNT(m.id) AS mine_count
+    FROM districts d
+    LEFT JOIN mines m
+    ON ST_Within(m.geom, d.geom)
+    GROUP BY d.district_name
+) x;
+
+
+
+
